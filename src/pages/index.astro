@@ -1,0 +1,50 @@
+---
+import Shell from '../layouts/Shell.astro'
+import {site} from '../config/site'
+import {archive,href} from '../lib/archive'
+import Row from '../components/Row.astro'
+const all=await archive()
+const updates=all.filter(e=>e.collection!=='projects').slice(0,6)
+const groups=[
+  ['experiments','Recent Experiments','暂时没有公开实验。'],
+  ['projects','Research Projects','暂无独立项目。']
+] as const
+---
+<Shell>
+  <div class="hero">
+    <div>
+      <div class="kicker">Research notebook</div>
+      <h1>{site.name}</h1>
+      <p>{site.intro}</p>
+      <div class="subjects">{site.topics.join('  ·  ')}</div>
+    </div>
+    <svg class="arm" aria-hidden="true" viewBox="0 0 360 210">
+      <defs><pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="currentColor" opacity=".35"/></pattern></defs>
+      <path fill="url(#grid)" d="M0 0H360V210H0z"/>
+      <g stroke="currentColor" stroke-width="1.6" fill="var(--bg)" stroke-linejoin="round">
+        <path d="M21 180H338M56 187H128M237 187H304"/>
+        <path d="M52 180v-8l17-7 7-24h31l7 24 17 7v8zM69 165h45m-62 7h79"/>
+        <path d="M77 132l69-96 21 16-58 98z"/>
+        <path d="M145 57l12-27 110 44-7 19z"/>
+        <path d="M251 84h23v30h-23zM247 114h31v8h-31zM247 122l-7 10 7 14 4-2-4-12 8-10m15 0 8 10-4 12 4 2 7-14-7-10"/>
+        <circle cx="92" cy="139" r="20"/><circle cx="92" cy="139" r="12"/>
+        <circle cx="155" cy="45" r="17"/><circle cx="155" cy="45" r="10"/>
+        <circle cx="263" cy="83" r="13"/><circle cx="263" cy="83" r="6"/>
+        <path d="M250 155h25v25h-25z" fill="var(--tint)"/>
+        <path d="M92 139l63-94 108 38v85M92 139V24m0 115h110M56 82a68 68 0 0 1 82 7" fill="none" stroke-dasharray="4 4" opacity=".65"/>
+      </g>
+    </svg>
+  </div>
+  <div class="columns">
+    <section><h2>Latest Updates</h2>
+      {updates.map(entry=><Row entry={entry}/>)}
+      {!updates.length && <div class="empty">还没有公开的学习记录。<p><a href={href('/notes/')}>知识笔记 →</a>　<a href={href('/notes/daily/')}>学习日志 →</a>　<a href={href('/papers/')}>论文精读 →</a></p></div>}
+    </section>
+    <div>{groups.map(([key,title,empty])=>{
+      const rows=all.filter(e=>e.collection===key).slice(0,3)
+      return <section><h2><a href={href('/'+key+'/')}>{title} →</a></h2>
+        {rows.map(entry=><Row entry={entry}/>)}{!rows.length && <p class="empty">{empty}</p>}
+      </section>
+    })}</div>
+  </div>
+</Shell>

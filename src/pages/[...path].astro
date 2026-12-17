@@ -1,0 +1,73 @@
+---
+import Shell from '../layouts/Shell.astro'
+import Row from '../components/Row.astro'
+import Article from '../components/Article.astro'
+import { archive, href, keys, type Entry } from '../lib/archive'
+import { section } from '../lib/paths.mjs'
+import { labels } from '../config/site'
+import type { Kind } from '../lib/schema'
+
+interface Props { kind: Kind|'search'; rows: Entry[]; entry?: Entry }
+export async function getStaticPaths() {
+  const all = await archive()
+  const pages: {params:{path:string},props:Props}[] = [{params:{path:'search'}, props:{kind:'search',rows:all}}]
+  for (const kind of keys) {
+    const path=section(kind).slice(1,-1)
+    const rows=all.filter(e=>e.collection===kind)
+    pages.push({params:{path},props:{kind,rows}})
+    if (kind!=='projects') for(const entry of rows)
+      pages.push({params:{path:path+'/'+entry.data.slug},props:{kind,rows,entry}})
+  }
+  return pages
+}
+const {kind,rows,entry}=Astro.props
+const title=kind==='search'?'Search':labels[kind]
+const tags=[...new Set(rows.flatMap(e=>e.data.tags))].sort()
+const groups=kind==='daily'?Object.entries(Object.groupBy(rows,e=>e.data.date.slice(0,7))):[['',rows] as const]
+const index=rows.map(e=>[e.data.title,e.data.summary,...e.data.tags,e.body].join('\n').toLowerCase())
+---
+<Shell title={entry?.data.title ?? title} description={entry?.data.summary}>
+{entry ? <Article entry={entry} rows={rows}/> : <>
+  <h1>{title}</h1>
+  {(kind==='daily'||kind==='notes') && <nav class="tabs">{(['notes','daily'] as const).map(k=>
+    <a href={href(section(k))} aria-current={kind===k?'page':undefined}>{labels[k]}</a>)}</nav>}
+  <div class="filters" data-index={JSON.stringify(index)}>
+    <input type="search" aria-label="搜索内容" placeholder="搜索标题、摘要、标签或正文"/>
+    <select aria-label="按标签筛选" disabled={!tags.length}><option value="">全部标签</option>{tags.map(t=><option>{t}</option>)}</select>
+    <output aria-live="polite">{rows.length} 条记录</output>
+    <button hidden id="clear">清除筛选</button>
+  </div>
+  <div class="results">
+    {groups.map(([month,entries])=><section>
+      {month && <h2>{month}</h2>}
+      {entries?.map(e=><Row entry={e}/>)}
+    </section>)}
+    <p id="empty" class="empty" hidden={!!rows.length}>{rows.length?'没有匹配的记录。':'暂无公开记录。'}</p>
+  </div>
+</>}
+</Shell>
+<script>
+  const filters=document.querySelector<HTMLElement>('.filters')
+  if(filters){
+    const index:string[]=JSON.parse(filters.dataset.index!)
+    const q=filters.querySelector('input')!
+    const select=filters.querySelector('select')!
+    const clear=filters.querySelector('button')!
+    const rows=document.querySelectorAll<HTMLElement>('.results .row')
+    function update(){
+      let count=0
+      rows.forEach((row,i)=>{
+        row.hidden=!index[i].includes(q.value.trim().toLowerCase()) ||
+          !!select.value && !row.dataset.tags!.split(' ').includes(select.value)
+        if(!row.hidden) count++
+      })
+      document.querySelectorAll<HTMLElement>('.results section').forEach(s=>s.hidden=!s.querySelector('.row:not([hidden])'))
+      document.querySelector('output')!.textContent=count+' 条记录'
+      document.getElementById('empty')!.hidden=count!==0
+      clear.hidden=!q.value&&!select.value
+    }
+    q.oninput=select.onchange=update
+    clear.onclick=()=>{q.value=select.value='';update();q.focus()}
+    update()
+  }
+</script>

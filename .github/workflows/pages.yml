@@ -1,0 +1,71 @@
+name: Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Resolve Pages URL
+        env:
+          SITE: ${{ vars.SITE_URL }}
+          BASE: ${{ vars.BASE_PATH }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          echo "SITE_URL=${SITE:-https://$owner.github.io}" >> "$GITHUB_ENV"
+          if [[ -z "$BASE" && "${repo,,}" != "$owner.github.io" ]]; then BASE="/$repo"; fi
+          echo "BASE_PATH=${BASE%/}" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run verify:dist
+      - name: Check fixture pages in an isolated copy
+        run: |
+          npx playwright install --with-deps chromium
+          mkdir .test-site
+          cp -r src public scripts tests package*.json tsconfig.json astro.config.mjs .test-site/
+          cd .test-site
+          ln -s ../node_modules node_modules
+          node tests/fixture.mjs
+          npm run build
+          npm run verify:dist
+          node tests/browser.mjs
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: dist
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - id: deployment
+        uses: actions/deploy-pages@v5

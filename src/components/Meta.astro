@@ -1,0 +1,15 @@
+---
+import type {Entry} from '../lib/archive'
+import {labels} from '../config/site'
+interface Props { entry: Entry }
+const {data:d,collection}=Astro.props.entry
+---
+<div class="meta">
+  <time>{d.date}</time> · {labels[collection]}
+  {'experimentId' in d && <> · {d.experimentId}</>}
+  {'status' in d && <strong>{d.status}</strong>}
+  {d.updated && <span>更新于 {d.updated}</span>}
+</div>
+{'method' in d || 'environment' in d ? <small>{[d.method,d.environment].filter(Boolean).join(' · ')}</small> : null}
+{'year' in d || 'venue' in d || 'authors' in d ? <small>{[d.venue,d.year,d.authors?.join(', ')].filter(Boolean).join(' · ')}</small> : null}
+<div class="tags">{d.tags.map(tag=><span>#{tag}</span>)}</div>

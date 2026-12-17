@@ -1,0 +1,15 @@
+---
+import {type Entry, link} from '../lib/archive'
+import Meta from './Meta.astro'
+import Links from './Links.astro'
+interface Props {entry: Entry}
+const {entry}=Astro.props
+const project=entry.collection==='projects'
+const d=entry.data
+---
+<article class="row" id={project?d.slug:undefined} data-tags={d.tags.join(' ')}>
+  <h3>{project?d.title:<a href={link(entry)}>{d.title}</a>}</h3>
+  <p>{d.summary}</p>
+  <Meta entry={entry}/>
+  {project && <Links entry={entry}/>}
+</article>

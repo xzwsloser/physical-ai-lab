@@ -1,0 +1,29 @@
+{
+  "name": "physical-ai-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "check": "node scripts/check.mjs && astro check",
+    "test": "node --test --test-isolation=none tests/*.test.mjs",
+    "build": "node scripts/check.mjs && astro build --force",
+    "verify:dist": "node scripts/verify.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/check": "0.9.9",
+    "astro": "6.2.1",
+    "katex": "0.16.47",
+    "mermaid": "11.17.2",
+    "parse5": "8.1.1",
+    "rehype-katex": "7.0.1",
+    "remark-math": "6.0.0",
+    "typescript": "6.0.3",
+    "unist-util-visit": "5.1.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

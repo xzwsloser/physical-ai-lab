@@ -1,0 +1,10 @@
+---
+import type {Entry} from '../lib/archive'
+interface Props { entry: Entry }
+const d = Astro.props.entry.data
+const links = [
+  ['Repository','repoUrl' in d && d.repoUrl], ['Project Page','projectUrl' in d && d.projectUrl],
+  ['Paper','paperUrl' in d && d.paperUrl], ['Code','codeUrl' in d && d.codeUrl]
+] as const
+---
+{links.map(([title,url])=>url && <a class="external" target="_blank" rel="noopener noreferrer" href={url}>{title} ↗</a>)}

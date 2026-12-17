@@ -1,0 +1,75 @@
+---
+import {render} from 'astro:content'
+import {labels} from '../config/site'
+import {href,link,type Entry} from '../lib/archive'
+import {section} from '../lib/paths.mjs'
+import Meta from './Meta.astro'
+import Links from './Links.astro'
+import 'katex/dist/katex.min.css'
+interface Props {entry:Entry; rows:Entry[]}
+const {entry,rows}=Astro.props
+const {Content,headings}=await render(entry)
+const toc=headings.filter(h=>[2,3].includes(h.depth))
+const i=rows.findIndex(e=>e.id===entry.id)
+const back=href(section(entry.collection))
+---
+<div class="reading">
+  <article>
+    <nav><a href={href('/')}>Home</a> / <a href={back}>{labels[entry.collection]}</a></nav>
+    <h1>{entry.data.title}</h1>
+    <Meta entry={entry}/><Links entry={entry}/>
+    <div class="prose"><Content/></div>
+    <nav class="pager">
+      {rows[i+1] && <a href={link(rows[i+1])}>上一篇 · {rows[i+1].data.title}</a>}
+      <a href={back}>返回列表</a>
+      {rows[i-1] && <a href={link(rows[i-1])}>下一篇 · {rows[i-1].data.title}</a>}
+    </nav>
+  </article>
+  {toc.length>0 && <details class="toc" open><summary>本文目录</summary>
+    {toc.map(h=><a class:list={{sub:h.depth===3}} href={'#'+h.slug}>{h.text}</a>)}
+  </details>}
+</div>
+<script>
+  import mermaidURL from 'mermaid/dist/mermaid.min.js?url'
+  const diagrams=document.querySelectorAll<HTMLElement>('.diagram-source')
+  if(diagrams.length){
+    const script=document.createElement('script')
+    script.src=mermaidURL
+    script.onload=async()=>{
+      const lib=(window as Window & {mermaid?:typeof import('mermaid').default}).mermaid!
+      lib.initialize({startOnLoad:false, securityLevel:'strict', flowchart:{htmlLabels:false}})
+      for(const [i,code] of diagrams.entries()){
+        const block=document.createElement('div')
+        block.className='diagram'
+        try {
+          const {svg}=await lib.render('diagram-'+i,code.textContent||'')
+          block.innerHTML=svg
+          code.closest('pre')!.replaceWith(block)
+        } catch {code.closest('pre')!.before('图表解析失败')}
+      }
+    }
+    document.head.append(script)
+  }
+  document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre=>{
+    if(pre.querySelector('.diagram-source'))return
+    const details=document.createElement('details')
+    details.open=true
+    const summary=document.createElement('summary')
+    summary.textContent='代码'
+    const copy=document.createElement('button')
+    copy.textContent='复制'
+    copy.onclick=async()=>{
+      try {await navigator.clipboard.writeText(pre.textContent||'');copy.textContent='已复制'}
+      catch {copy.textContent='请手动复制'}
+    }
+    pre.replaceWith(details)
+    details.append(summary,copy,pre)
+  })
+  document.querySelectorAll<HTMLImageElement>('.prose img').forEach(img=>{
+    if(img.closest('a'))return
+    const a=document.createElement('a')
+    a.href=img.src
+    img.replaceWith(a)
+    a.append(img)
+  })
+</script>
